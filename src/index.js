@@ -766,6 +766,19 @@ const PINCODE_LOCATION = {
     // (add any other Bangalore pincodes here mapped to ZONE_2_LOCATION)
 };
 
+// --- 2-hour SLA pincodes (Bengaluru, served from ZONE_2_LOCATION) ---
+// Active hours 7 AM - 9 PM IST; in-stock items show "Delivery in 2 hrs".
+const TWO_HOUR_START_HOUR = 7;
+const TWO_HOUR_END_HOUR = 21; // 9 PM IST
+const TWO_HOUR_PINCODES = new Set([
+    "560037", // Marathahalli, Kundalahalli, Doddanekkundi, Ramesh Nagar
+    "560048", // Mahadevapura, Hoodi
+    "560066", // Whitefield, EPIP Zone
+    "560075", // Jeevan Bima Nagar, New Thippasandra
+    "560093", // CV Raman Nagar
+]);
+for (const pin of TWO_HOUR_PINCODES) PINCODE_LOCATION[pin] = ZONE_2_LOCATION;
+
 // --- Cutoff window config (IST, 7 AM - 10 PM) ---
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 const CUTOFF_START_HOUR = 7;
@@ -808,25 +821,25 @@ function getISTNow() {
     return new Date(Date.now() + IST_OFFSET_MS);
 }
 
-function isWithinCutoff() {
+function isWithinCutoff(startHour = CUTOFF_START_HOUR, endHour = CUTOFF_END_HOUR) {
     const hour = getISTNow().getUTCHours();
-    return hour >= CUTOFF_START_HOUR && hour < CUTOFF_END_HOUR;
+    return hour >= startHour && hour < endHour;
 }
 
-function getNextCutoffSlot() {
+function getNextCutoffSlot(startHour = CUTOFF_START_HOUR, endHour = CUTOFF_END_HOUR) {
     const istNow = getISTNow();
-    const daysToAdd = istNow.getUTCHours() >= CUTOFF_END_HOUR ? 1 : 0;
+    const daysToAdd = istNow.getUTCHours() >= endHour ? 1 : 0;
 
     const slot = new Date(istNow);
     slot.setUTCDate(slot.getUTCDate() + daysToAdd);
-    slot.setUTCHours(CUTOFF_START_HOUR, 0, 0, 0);
+    slot.setUTCHours(startHour, 0, 0, 0);
 
     return new Date(slot.getTime() - IST_OFFSET_MS);
 }
 
-function getOutsideCutoffText() {
+function getOutsideCutoffText(endHour = CUTOFF_END_HOUR) {
     const hour = getISTNow().getUTCHours();
-    return hour >= CUTOFF_END_HOUR
+    return hour >= endHour
         ? "Delivery tomorrow 7 AM - 9 AM"
         : "Delivery today 7 AM - 9 AM";
 }
@@ -1019,7 +1032,15 @@ export default {
 
             let deliveryTime, text;
 
-            if (isQuick) {
+            if (isQuick && TWO_HOUR_PINCODES.has(pincodeStr)) {
+                if (isWithinCutoff(TWO_HOUR_START_HOUR, TWO_HOUR_END_HOUR)) {
+                    deliveryTime = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+                    text = "Delivery in ⚡ 2 hrs 📦";
+                } else {
+                    deliveryTime = getNextCutoffSlot(TWO_HOUR_START_HOUR, TWO_HOUR_END_HOUR).toISOString();
+                    text = getOutsideCutoffText(TWO_HOUR_END_HOUR);
+                }
+            } else if (isQuick) {
                 if (isWithinCutoff()) {
                     deliveryTime = new Date(Date.now() + 60 * 60 * 1000).toISOString();
                     text = "Delivery in ⚡ 60 mins 📦";
