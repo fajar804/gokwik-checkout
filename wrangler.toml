@@ -1,0 +1,7 @@
+name = "gokwik-edd"
+main = "src/index.js"
+compatibility_date = "2024-01-01"
+
+[[kv_namespaces]]
+binding = "QUICK_ITEMS"
+id = "1541d8a4461f4c8e979d48b40fb00236"
