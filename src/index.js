@@ -816,11 +816,12 @@ function isTryAndBuyItem(item) {
     return TRY_AND_BUY_IDS.has(variantId) || TRY_AND_BUY_IDS.has(sku);
 }
 
+// Try & Buy is a 60-minute service: always show 60 mins, regardless of pincode or time.
 function tryAndBuyEntry(item) {
     return {
         variant_id: item.variant_id,
-        delivery_time: null,
-        text: "Try at Home. Pay for What You Love.",
+        delivery_time: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+        text: "Delivery in ⚡ 60 mins 📦 · Try at Home. Pay for What You Love.",
     };
 }
 
